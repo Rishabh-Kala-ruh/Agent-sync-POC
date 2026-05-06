@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb, integer, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, jsonb, integer, pgEnum, uniqueIndex } from 'drizzle-orm/pg-core';
 
 /**
  * Central B2C marketplace schema — matches the production agent lifecycle:
@@ -22,6 +22,12 @@ export const agentVisibility = pgEnum('agent_visibility', [
   'private',
   'org',
   'public',
+]);
+
+export const purchaseRequestStatus = pgEnum('purchase_request_status', [
+  'pending',
+  'approved',
+  'rejected',
 ]);
 
 export const agents = pgTable('agents', {
@@ -96,6 +102,41 @@ export const agentMarketplace = pgTable('agent_marketplace', {
   deleted_at: timestamp('deleted_at', { withTimezone: true }),
 });
 
+export const tenants = pgTable('tenants', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  api_key_hash: text('api_key_hash').notNull(),
+  status: text('status').notNull().default('active'),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const agentPurchaseRequests = pgTable('agent_purchase_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tenant_id: text('tenant_id').notNull().references(() => tenants.id),
+  central_agent_id: uuid('central_agent_id').notNull().references(() => agents.id),
+  requested_by_email: text('requested_by_email').notNull(),
+  status: purchaseRequestStatus('status').notNull().default('pending'),
+  approved_at: timestamp('approved_at', { withTimezone: true }),
+  rejected_at: timestamp('rejected_at', { withTimezone: true }),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const entitlements = pgTable('entitlements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tenant_id: text('tenant_id').notNull().references(() => tenants.id),
+  central_agent_id: uuid('central_agent_id').notNull().references(() => agents.id),
+  issued_at: timestamp('issued_at', { withTimezone: true }).notNull(),
+  expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revoked_at: timestamp('revoked_at', { withTimezone: true }),
+  key_version: integer('key_version').notNull().default(1),
+  signature: text('signature').notNull(),
+  source_request_id: uuid('source_request_id').references(() => agentPurchaseRequests.id),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_entitlements_tenant_agent').on(table.tenant_id, table.central_agent_id),
+]);
+
 export type AgentRow = typeof agents.$inferSelect;
 export type AgentVersionRow = typeof agentVersions.$inferSelect;
 export type AgentMarketplaceRow = typeof agentMarketplace.$inferSelect;
+export type EntitlementRow = typeof entitlements.$inferSelect;

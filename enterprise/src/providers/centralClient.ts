@@ -5,8 +5,9 @@
 
 const BASE_URL = process.env.CENTRAL_BASE_URL ?? 'http://localhost:9000';
 const API_KEY = process.env.CENTRAL_API_KEY ?? 'poc-central-api-key';
+const TENANT_ID = process.env.POC_TENANT_ID ?? 'ecc';
 
-const authHeaders = () => ({ authorization: `Bearer ${API_KEY}` });
+const authHeaders = () => ({ authorization: `Bearer ${API_KEY}`, 'x-tenant-id': TENANT_ID });
 
 export interface CentralAgentSummary {
   central_agent_id: string;
@@ -35,6 +36,17 @@ export interface CentralVersionDetail {
   zip_signed_url_expires_at: string;
 }
 
+export interface CentralEntitlement {
+  id: string;
+  tenant_id: string;
+  central_agent_id: string;
+  issued_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  key_version: number;
+  signature: string;
+}
+
 export async function listMarketplaceAgents(): Promise<CentralAgentSummary[]> {
   const res = await fetch(`${BASE_URL}/v1/marketplace/agents`, { headers: authHeaders() });
   if (!res.ok) {
@@ -61,4 +73,28 @@ export async function downloadZip(signedUrl: string): Promise<Buffer> {
   }
   const arrayBuf = await res.arrayBuffer();
   return Buffer.from(arrayBuf);
+}
+
+export async function createAccessRequest(input: {
+  central_agent_id: string;
+  requested_by_email: string;
+}): Promise<{ request_id: string; status: string }> {
+  const res = await fetch(`${BASE_URL}/v1/marketplace/requests`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    throw new Error(`central request ${res.status}: ${await res.text()}`);
+  }
+  return (await res.json()) as { request_id: string; status: string };
+}
+
+export async function listEntitlements(): Promise<CentralEntitlement[]> {
+  const res = await fetch(`${BASE_URL}/v1/marketplace/entitlements`, { headers: authHeaders() });
+  if (!res.ok) {
+    throw new Error(`central entitlements ${res.status}: ${await res.text()}`);
+  }
+  const body = (await res.json()) as { entitlements: CentralEntitlement[] };
+  return body.entitlements;
 }

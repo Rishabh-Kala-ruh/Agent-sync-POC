@@ -11,23 +11,27 @@
 
 import { eq } from 'drizzle-orm';
 import { db } from '../db/client';
-import { agents, agentVersions, agentMarketplace, schedulerRuns } from '../db/schema';
+import { agents, agentVersions, agentMarketplace, schedulerRuns, syncedEntitlements } from '../db/schema';
 import {
   listMarketplaceAgents,
   getVersionDetail,
   downloadZip,
+  listEntitlements,
   type CentralAgentSummary,
+  type CentralEntitlement,
 } from '../providers/centralClient';
 import { uploadZip } from '../providers/s3';
+import { verifyEntitlement } from '../crypto/verifyEntitlement';
 
 interface RunStats {
   agents_added: number;
   versions_added: number;
+  entitlements_synced: number;
   errors: number;
 }
 
 export async function runMarketplaceSync(): Promise<RunStats> {
-  const stats: RunStats = { agents_added: 0, versions_added: 0, errors: 0 };
+  const stats: RunStats = { agents_added: 0, versions_added: 0, entitlements_synced: 0, errors: 0 };
 
   // Open a run row
   const [run] = await db
@@ -49,6 +53,8 @@ export async function runMarketplaceSync(): Promise<RunStats> {
         console.error(`[sync] agent ${c.central_agent_id} failed:`, (err as Error).message);
       }
     }
+
+    await syncEntitlements(stats);
 
     await db
       .update(schedulerRuns)
@@ -73,6 +79,61 @@ export async function runMarketplaceSync(): Promise<RunStats> {
       .where(eq(schedulerRuns.id, run.id));
     throw err;
   }
+}
+
+async function syncEntitlements(stats: RunStats): Promise<void> {
+  const centralEntitlements = await listEntitlements();
+  console.log(`[sync] central reports ${centralEntitlements.length} entitlements`);
+
+  for (const ent of centralEntitlements) {
+    try {
+      await upsertEntitlement(ent);
+      stats.entitlements_synced += 1;
+      console.log(`[sync] +entitlement ${ent.central_agent_id} (expires ${ent.expires_at})`);
+    } catch (err) {
+      stats.errors += 1;
+      console.error(`[sync] entitlement ${ent.central_agent_id} failed:`, (err as Error).message);
+    }
+  }
+}
+
+async function upsertEntitlement(ent: CentralEntitlement): Promise<void> {
+  const payload = {
+    tenant_id: ent.tenant_id,
+    central_agent_id: ent.central_agent_id,
+    issued_at: ent.issued_at,
+    expires_at: ent.expires_at,
+    key_version: ent.key_version,
+  };
+
+  if (!verifyEntitlement(payload, ent.signature)) {
+    throw new Error('signature verification failed');
+  }
+
+  const existing = await db.query.syncedEntitlements.findFirst({
+    where: eq(syncedEntitlements.central_agent_id, ent.central_agent_id),
+  });
+
+  const values = {
+    central_agent_id: ent.central_agent_id,
+    tenant_id: ent.tenant_id,
+    issued_at: new Date(ent.issued_at),
+    expires_at: new Date(ent.expires_at),
+    revoked_at: ent.revoked_at ? new Date(ent.revoked_at) : null,
+    key_version: ent.key_version,
+    signature: ent.signature,
+    verified_at: new Date(),
+  };
+
+  if (existing) {
+    await db
+      .update(syncedEntitlements)
+      .set(values)
+      .where(eq(syncedEntitlements.central_agent_id, ent.central_agent_id));
+    return;
+  }
+
+  await db.insert(syncedEntitlements).values(values);
 }
 
 async function reconcileOne(c: CentralAgentSummary, stats: RunStats): Promise<void> {

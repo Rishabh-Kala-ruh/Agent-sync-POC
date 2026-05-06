@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enterprise Marketplace Console</title>
+    <style>
+      :root {
+        --ink: #10231f;
+        --muted: #61716d;
+        --paper: #eef4ee;
+        --panel: #fbfff9;
+        --line: #c7d6cb;
+        --green: #176b4d;
+        --red: #a33b2f;
+        --blue: #285f8f;
+        --gold: #b7782c;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(90deg, rgba(16, 35, 31, 0.045) 1px, transparent 1px),
+          linear-gradient(rgba(16, 35, 31, 0.045) 1px, transparent 1px),
+          var(--paper);
+        background-size: 30px 30px;
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      .shell {
+        width: min(1460px, calc(100vw - 36px));
+        margin: 0 auto;
+        padding: 28px 0 44px;
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: end;
+        border-bottom: 3px solid var(--ink);
+        padding-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(36px, 6vw, 78px);
+        line-height: 0.92;
+        letter-spacing: 0;
+      }
+
+      .tag {
+        border: 1px solid var(--ink);
+        padding: 10px 12px;
+        background: var(--panel);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: 14px;
+        min-height: 82px;
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 30px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 0.55fr);
+        gap: 18px;
+      }
+
+      .panel {
+        border: 2px solid var(--ink);
+        background: var(--panel);
+        box-shadow: 12px 12px 0 rgba(16, 35, 31, 0.08);
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        padding: 14px 16px;
+      }
+
+      h2 { margin: 0; font-size: 24px; }
+      button, input { font: inherit; }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .btn {
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: var(--panel);
+        padding: 9px 12px;
+        min-height: 38px;
+        cursor: pointer;
+      }
+
+      .btn.secondary { background: transparent; color: var(--ink); }
+      .btn.good { background: var(--green); border-color: var(--green); }
+      .btn.warn { background: var(--gold); border-color: var(--gold); color: #1f1609; }
+      .btn.bad { background: var(--red); border-color: var(--red); }
+      .btn:hover { filter: brightness(1.08); }
+
+      .agents {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        padding: 16px;
+      }
+
+      .agent {
+        border: 1px solid var(--line);
+        background: #fffffb;
+        min-height: 330px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+
+      .agent-top {
+        padding: 14px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .agent strong { font-size: 24px; }
+      .agent small { display: block; color: var(--muted); margin-top: 5px; word-break: break-all; }
+
+      .badge {
+        align-self: start;
+        border: 1px solid currentColor;
+        padding: 5px 8px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .locked { color: var(--red); }
+      .active { color: var(--green); }
+      .expired { color: var(--gold); }
+
+      .facts {
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+        font-size: 14px;
+      }
+
+      .fact {
+        display: grid;
+        grid-template-columns: 116px minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .fact span:first-child { color: var(--muted); }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
+
+      .actions {
+        border-top: 1px solid var(--line);
+        padding: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .operator {
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        gap: 8px;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid var(--line);
+        background: #fffffb;
+        padding: 10px;
+      }
+
+      .log {
+        margin: 0;
+        min-height: 430px;
+        max-height: 560px;
+        overflow: auto;
+        background: #10231f;
+        color: #eef4ee;
+        padding: 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+
+      .empty { color: var(--muted); padding: 16px; }
+
+      @media (max-width: 1050px) {
+        header, .grid { grid-template-columns: 1fr; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .agents { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <h1>Enterprise marketplace console</h1>
+        <div class="tag">Public key side · verifies locally</div>
+      </header>
+
+      <section class="metrics" id="metrics"></section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Synced Agents</h2>
+            <div class="toolbar">
+              <button class="btn good" id="syncBtn">Run Scheduler Sync</button>
+              <button class="btn secondary" id="refreshBtn">Refresh</button>
+            </div>
+          </div>
+          <div class="agents" id="agents"></div>
+        </div>
+
+        <aside class="panel">
+          <div class="panel-head"><h2>Enterprise Operator</h2></div>
+          <div class="operator">
+            <label for="adminInput">Org admin requester</label>
+            <input id="adminInput" value="tom@ecc.com" />
+            <label for="userInput">End user</label>
+            <input id="userInput" value="priya@ecc.com" />
+          </div>
+          <div class="panel-head"><h2>Enterprise Event Log</h2></div>
+          <pre id="log" class="log"></pre>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const AGENT_LABELS = {
+        "11111111-1111-1111-1111-111111111111": "agent-a",
+        "22222222-2222-2222-2222-222222222222": "agent-b"
+      };
+      const $ = (id) => document.getElementById(id);
+      const state = { data: null };
+
+      function log(title, data) {
+        $("log").textContent = `[${new Date().toLocaleTimeString()}] ${title}\n${JSON.stringify(data, null, 2)}\n\n` + $("log").textContent;
+      }
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, options);
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || `${res.status} ${res.statusText}`);
+        return body;
+      }
+
+      function fmt(value) {
+        return value ? new Date(value).toLocaleString() : "—";
+      }
+
+      function entitlementFor(agentId) {
+        return (state.data?.entitlements || []).find((ent) => ent.central_agent_id === agentId);
+      }
+
+      function requestFor(agentId) {
+        return (state.data?.access_requests || [])
+          .filter((req) => req.central_agent_id === agentId)
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+      }
+
+      function installFor(agentId) {
+        return (state.data?.user_agents || []).find((ua) => ua.central_agent_id === agentId);
+      }
+
+      function statusFor(ent) {
+        if (!ent) return { label: "locked", cls: "locked" };
+        if (ent.revoked_at) return { label: "revoked", cls: "expired" };
+        if (new Date(ent.expires_at) < new Date()) return { label: "expired", cls: "expired" };
+        return { label: "active", cls: "active" };
+      }
+
+      function primaryAction(agentId, ent, req, installed) {
+        const status = statusFor(ent);
+        if (status.cls === "expired") {
+          const accessEndedAt = ent?.revoked_at || ent?.expires_at;
+          const renewalRequested = req && accessEndedAt && new Date(req.created_at) > new Date(accessEndedAt);
+          if (renewalRequested) {
+            return `<button class="btn warn" disabled>Renewal Pending</button>`;
+          }
+          return `<button class="btn warn" data-action="request" data-agent="${agentId}">Request Renewal</button>`;
+        }
+        if (installed) {
+          return `<button class="btn secondary" data-action="invoke" data-agent="${agentId}">Invoke</button>`;
+        }
+        if (status.cls === "active") {
+          return `<button class="btn good" data-action="install" data-agent="${agentId}">Add Agent</button>`;
+        }
+        if (req) {
+          return `<button class="btn warn" disabled>Request Pending</button>`;
+        }
+        return `<button class="btn warn" data-action="request" data-agent="${agentId}">Request Access</button>`;
+      }
+
+      function renderMetrics() {
+        const c = state.data?.counts || {};
+        $("metrics").innerHTML = [
+          ["Agents", c.agents || 0],
+          ["Versions", c.versions || 0],
+          ["Entitlements", c.entitlements || 0],
+          ["Requests", c.access_requests || 0],
+          ["Installed", c.user_agents || 0],
+        ].map(([k, v]) => `<div class="metric"><span>${k}</span><strong>${v}</strong></div>`).join("");
+      }
+
+      function renderAgents() {
+        const agents = state.data?.agents || [];
+        if (!agents.length) {
+          $("agents").innerHTML = `<div class="empty">No synced agents yet. Click Run Scheduler Sync.</div>`;
+          return;
+        }
+        $("agents").innerHTML = agents.map((agent) => {
+          const ent = entitlementFor(agent.central_agent_id);
+          const status = statusFor(ent);
+          const req = requestFor(agent.central_agent_id);
+          const installed = installFor(agent.central_agent_id);
+          const label = AGENT_LABELS[agent.central_agent_id] || "custom";
+          return `
+            <article class="agent">
+              <div class="agent-top">
+                <div>
+                  <strong>${agent.name}</strong>
+                  <small>${label} · ${agent.central_agent_id}</small>
+                </div>
+                <span class="badge ${status.cls}">${status.label}</span>
+              </div>
+              <div class="facts">
+                <div class="fact"><span>Synced</span><span>${fmt(agent.central_synced_at)}</span></div>
+                <div class="fact"><span>Request</span><span>${req ? `${req.status} · ${req.central_request_id || "local"}` : "none"}</span></div>
+                <div class="fact"><span>Entitlement</span><span>${ent ? `expires ${fmt(ent.expires_at)}` : "none"}</span></div>
+                <div class="fact"><span>Installed</span><span>${installed ? installed.user_id : "not installed"}</span></div>
+              </div>
+              <div class="actions">
+                ${primaryAction(agent.central_agent_id, ent, req, installed)}
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function render() {
+        renderMetrics();
+        renderAgents();
+      }
+
+      async function refresh() {
+        state.data = await api("/admin/state");
+        render();
+      }
+
+      async function run(title, fn) {
+        try {
+          const result = await fn();
+          log(title, result);
+          await refresh();
+        } catch (err) {
+          log(`${title} failed`, { error: err.message });
+        }
+      }
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        const agentId = button.dataset.agent;
+        const admin = encodeURIComponent($("adminInput").value || "tom@ecc.com");
+        const user = encodeURIComponent($("userInput").value || "priya@ecc.com");
+
+        if (button.id === "syncBtn") run("Scheduler sync", () => api("/demo/sync", { method: "POST" }));
+        if (button.id === "refreshBtn") run("Refresh enterprise state", () => refresh().then(() => ({ ok: true })));
+        if (button.dataset.action === "request") run("Request access", () => api(`/marketplace/agents/${agentId}/request-access?requested_by_email=${admin}`, { method: "POST" }));
+        if (button.dataset.action === "install") run("Add agent", () => api(`/marketplace/agents/${agentId}/install?user_id=${user}`, { method: "POST" }));
+        if (button.dataset.action === "invoke") run("Invoke agent", () => api(`/marketplace/agents/${agentId}/invoke?user_id=${user}`, { method: "POST" }));
+      });
+
+      refresh().then(() => log("Enterprise console ready", { url: location.href }));
+    </script>
+  </body>
+</html>

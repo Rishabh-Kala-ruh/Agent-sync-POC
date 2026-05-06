@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { db } from './db/client';
-import { agents, agentVersions, agentMarketplace } from './db/schema';
+import { agents, agentVersions, agentMarketplace, tenants } from './db/schema';
 import { putZip } from './providers/s3';
 
 // Stand-in users for the POC — there's no real users table here
@@ -59,6 +59,15 @@ export async function cutVersion(i: CutVersionInput): Promise<{ versionId: strin
  *   3. agent_marketplace row created pinned to the approved version
  */
 export async function seedIfEmpty(): Promise<void> {
+  const [tenant] = await db.select().from(tenants).where(eq(tenants.id, 'ecc')).limit(1);
+  if (!tenant) {
+    await db.insert(tenants).values({
+      id: 'ecc',
+      name: 'ECC Enterprise',
+      api_key_hash: 'poc-plain-shared-secret',
+    });
+  }
+
   const [existing] = await db.select({ count: sql<number>`count(*)::int` }).from(agents);
   if ((existing?.count ?? 0) > 0) {
     console.log(`[central] DB already seeded (${existing.count} agents) — skipping seed`);

@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, jsonb, pgEnum, integer } from 'drizzle-orm/pg-core';
 
 export const schedulerOutcome = pgEnum('scheduler_outcome', ['success', 'partial', 'failed']);
 
@@ -63,10 +63,40 @@ export const schedulerRuns = pgTable('scheduler_runs', {
   finished_at: timestamp('finished_at', { withTimezone: true }),
   outcome: schedulerOutcome('outcome'),
   error: text('error'),
-  stats: jsonb('stats').$type<{ agents_added: number; versions_added: number; errors: number }>(),
+  stats: jsonb('stats').$type<{ agents_added: number; versions_added: number; entitlements_synced?: number; errors: number }>(),
+});
+
+export const accessRequests = pgTable('access_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  central_agent_id: uuid('central_agent_id').notNull(),
+  requested_by_email: text('requested_by_email').notNull(),
+  status: text('status').notNull().default('pending_submit'),
+  central_request_id: uuid('central_request_id'),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const syncedEntitlements = pgTable('synced_entitlements', {
+  central_agent_id: uuid('central_agent_id').primaryKey(),
+  tenant_id: text('tenant_id').notNull(),
+  issued_at: timestamp('issued_at', { withTimezone: true }).notNull(),
+  expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revoked_at: timestamp('revoked_at', { withTimezone: true }),
+  key_version: integer('key_version').notNull().default(1),
+  signature: text('signature').notNull(),
+  verified_at: timestamp('verified_at', { withTimezone: true }).notNull().defaultNow(),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userAgents = pgTable('user_agents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  user_id: text('user_id').notNull(),
+  agent_id: uuid('agent_id').notNull().references(() => agents.id),
+  central_agent_id: uuid('central_agent_id').notNull(),
+  installed_at: timestamp('installed_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export type AgentRow = typeof agents.$inferSelect;
 export type AgentInsert = typeof agents.$inferInsert;
 export type AgentVersionRow = typeof agentVersions.$inferSelect;
 export type AgentVersionInsert = typeof agentVersions.$inferInsert;
+export type SyncedEntitlementRow = typeof syncedEntitlements.$inferSelect;

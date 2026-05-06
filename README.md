@@ -91,6 +91,68 @@ Each script lives in the folder of the side it exercises — central scripts und
 ./enterprise/scripts/show-state.sh        # unchanged from previous
 ```
 
+## Run the approval / entitlement demo
+
+This extends the sync demo with the enterprise commercial gate:
+
+- Agents can sync into enterprise marketplace.
+- They are not usable until RUH central issues a signed agent-level entitlement.
+- Enterprise verifies that entitlement locally.
+- Expiry/revocation blocks install and runtime use without calling central.
+
+```bash
+# 1. Sync central marketplace metadata into enterprise.
+./enterprise/scripts/trigger-sync.sh
+
+# 2. Try to install before approval — expected: 403 No entitlement.
+./enterprise/scripts/install-agent.sh agent-a priya@ecc.com
+
+# 3. ECC org admin requests access.
+./enterprise/scripts/request-access.sh agent-a tom@ecc.com
+
+# 4. RUH superadmin views pending central requests.
+./central/scripts/show-requests.sh
+
+# 5. Approve the request. Use the request id from the previous command.
+./central/scripts/approve-request.sh <request-id>
+
+# 6. Enterprise pulls the signed entitlement and verifies it locally.
+./enterprise/scripts/trigger-sync.sh
+
+# 7. Install now succeeds.
+./enterprise/scripts/install-agent.sh agent-a priya@ecc.com
+
+# 8. Runtime invocation is allowed while the entitlement is active.
+./enterprise/scripts/invoke-agent.sh agent-a priya@ecc.com
+
+# 9. Expire/revoke the entitlement on central, then sync the update.
+./central/scripts/expire-entitlement.sh agent-a
+./enterprise/scripts/trigger-sync.sh
+
+# 10. Runtime invocation is now blocked locally by enterprise.
+./enterprise/scripts/invoke-agent.sh agent-a priya@ecc.com
+```
+
+For a faster expiry demo, approve with a short lifetime:
+
+```bash
+./central/scripts/approve-request.sh <request-id> 30
+```
+
+The entitlement payload is intentionally agent-level only:
+
+```json
+{
+  "tenant_id": "ecc",
+  "central_agent_id": "11111111-1111-1111-1111-111111111111",
+  "issued_at": "2026-05-06T10:00:00.000Z",
+  "expires_at": "2027-05-06T10:00:00.000Z",
+  "key_version": 1
+}
+```
+
+There is no per-version approval in this POC. New versions of an approved agent can sync automatically until the entitlement expires or is revoked.
+
 ## Reset
 
 ```bash
@@ -137,6 +199,33 @@ Out (deliberately, since this is a POC):
 - Per-agent locks (only one tenant in this DB)
 - Production error handling
 - Tests
+- Production KMS signing (uses a local Ed25519 dev key)
+- Stripe / quote / invoice flow (approval is one superadmin helper endpoint)
+
+## Showcase UIs
+
+Once central and enterprise are running, open both consoles side by side:
+
+```text
+RUH central:  http://localhost:9000/showcase
+Enterprise:   http://localhost:9001/showcase
+```
+
+The showcase UIs drive the same backend flow as the scripts:
+
+```text
+Enterprise Run Sync
+→ Enterprise Request Access
+→ Central Approve & Sign
+→ Enterprise Run Sync
+→ Enterprise Add Agent
+→ Enterprise Invoke
+→ Central Expire / Revoke
+→ Enterprise Run Sync
+→ Enterprise Invoke blocked
+```
+
+The central UI represents RUH superadmin approval/signing. The enterprise UI represents the customer deployment that only has the public key and verifies entitlements locally.
 
 ## Folder layout
 

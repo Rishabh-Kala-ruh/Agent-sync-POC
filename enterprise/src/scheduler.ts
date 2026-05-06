@@ -33,6 +33,7 @@ try {
   console.log(` Outcome:        ${stats.errors === 0 ? 'success' : 'partial'}`);
   console.log(` Agents added:   ${stats.agents_added}`);
   console.log(` Versions added: ${stats.versions_added}`);
+  console.log(` Entitlements:   ${stats.entitlements_synced}`);
   console.log(` Errors:         ${stats.errors}`);
   console.log(` Duration:       ${duration} ms`);
   console.log('───────────────────────────────────────────────');

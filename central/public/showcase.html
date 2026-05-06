@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RUH Central Approval Console</title>
+    <style>
+      :root {
+        --ink: #171717;
+        --muted: #66615b;
+        --paper: #f5efe2;
+        --panel: #fffaf0;
+        --line: #d6c8ad;
+        --red: #a13b31;
+        --green: #176648;
+        --blue: #265c88;
+        --gold: #b37728;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          repeating-linear-gradient(0deg, rgba(23, 23, 23, 0.035), rgba(23, 23, 23, 0.035) 1px, transparent 1px, transparent 26px),
+          var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      .shell {
+        width: min(1320px, calc(100vw - 36px));
+        margin: 0 auto;
+        padding: 28px 0 42px;
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: end;
+        border-bottom: 3px solid var(--ink);
+        padding-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(36px, 6vw, 78px);
+        line-height: 0.92;
+        letter-spacing: 0;
+      }
+
+      .tag {
+        border: 1px solid var(--ink);
+        padding: 10px 12px;
+        background: var(--panel);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 0.75fr);
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .catalog {
+        margin-top: 18px;
+      }
+
+      .agent-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 16px;
+      }
+
+      .panel {
+        border: 2px solid var(--ink);
+        background: var(--panel);
+        box-shadow: 12px 12px 0 rgba(23, 23, 23, 0.08);
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        padding: 14px 16px;
+      }
+
+      h2 { margin: 0; font-size: 24px; }
+
+      button, input { font: inherit; }
+
+      .btn {
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: var(--panel);
+        padding: 9px 12px;
+        min-height: 38px;
+        cursor: pointer;
+      }
+
+      .btn:hover { filter: brightness(1.08); }
+      .btn.secondary { background: transparent; color: var(--ink); }
+      .btn.good { background: var(--green); border-color: var(--green); }
+      .btn.bad { background: var(--red); border-color: var(--red); }
+
+      .list {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+      }
+
+      .row {
+        border: 1px solid var(--line);
+        background: #fffdf8;
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .row-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .name { font-size: 22px; line-height: 1; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
+
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 14px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .badge {
+        border: 1px solid currentColor;
+        padding: 5px 8px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .pending { color: var(--gold); }
+      .approved { color: var(--green); }
+      .revoked { color: var(--red); }
+      .active { color: var(--blue); }
+      .published { color: var(--blue); }
+
+      .operator {
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        gap: 8px;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid var(--line);
+        background: #fffdf8;
+        padding: 10px;
+      }
+
+      .log {
+        margin: 0;
+        min-height: 300px;
+        max-height: 430px;
+        overflow: auto;
+        background: #171717;
+        color: #fff7ea;
+        padding: 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+
+      .empty { color: var(--muted); padding: 16px; }
+
+      @media (max-width: 920px) {
+        header, .grid { grid-template-columns: 1fr; }
+        .agent-list { grid-template-columns: 1fr; }
+        .facts { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <h1>RUH central approval console</h1>
+        <div class="tag">Private key side · signs entitlements</div>
+      </header>
+
+      <section class="panel catalog">
+        <div class="panel-head">
+          <h2>Central Marketplace Agents</h2>
+          <button id="agentsBtn" class="btn secondary">Refresh Agents</button>
+        </div>
+        <div id="agents" class="agent-list"></div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Enterprise Access Requests</h2>
+            <button id="refreshBtn" class="btn secondary">Refresh</button>
+          </div>
+          <div id="requests" class="list"></div>
+        </div>
+
+        <aside class="panel">
+          <div class="panel-head">
+            <h2>Entitlements</h2>
+            <button id="entitlementsBtn" class="btn secondary">Refresh</button>
+          </div>
+          <div class="operator">
+            <label for="expiryInput">Approval lifetime, seconds</label>
+            <input id="expiryInput" value="31536000" />
+          </div>
+          <div id="entitlements" class="list"></div>
+          <div class="panel-head"><h2>Central Event Log</h2></div>
+          <pre id="log" class="log"></pre>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const state = { agents: [], requests: [], entitlements: [] };
+      const $ = (id) => document.getElementById(id);
+
+      function fmt(value) {
+        return value ? new Date(value).toLocaleString() : "—";
+      }
+
+      function log(title, data) {
+        $("log").textContent = `[${new Date().toLocaleTimeString()}] ${title}\n${JSON.stringify(data, null, 2)}\n\n` + $("log").textContent;
+      }
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, options);
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || `${res.status} ${res.statusText}`);
+        return body;
+      }
+
+      function renderAgents() {
+        if (!state.agents.length) {
+          $("agents").innerHTML = `<div class="empty">No central marketplace agents yet.</div>`;
+          return;
+        }
+        $("agents").innerHTML = state.agents.map((a) => `
+          <article class="row">
+            <div class="row-top">
+              <strong class="name">${a.name}</strong>
+              <span class="badge published">v${a.current_version_number}</span>
+            </div>
+            <code>${a.central_agent_id}</code>
+            <div class="facts">
+              <span>Category: ${a.category}</span>
+              <span>Tags: ${(a.tags || []).join(", ") || "—"}</span>
+              <span>Version ID: ${a.current_version_id}</span>
+              <span>Approved: ${fmt(a.approved_at)}</span>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function renderRequests() {
+        if (!state.requests.length) {
+          $("requests").innerHTML = `<div class="empty">No access requests yet. Request from the enterprise UI.</div>`;
+          return;
+        }
+        $("requests").innerHTML = state.requests.map((r) => `
+          <article class="row">
+            <div class="row-top">
+              <strong class="name">${r.agent_name}</strong>
+              <span class="badge ${r.status}">${r.status}</span>
+            </div>
+            <code>${r.id}</code>
+            <div class="facts">
+              <span>Tenant: ${r.tenant_id}</span>
+              <span>Requested by: ${r.requested_by_email}</span>
+              <span>Agent: ${r.central_agent_id}</span>
+              <span>Created: ${fmt(r.created_at)}</span>
+            </div>
+            <button class="btn good" data-action="approve" data-request="${r.id}">Approve & Sign Entitlement</button>
+          </article>
+        `).join("");
+      }
+
+      function renderEntitlements() {
+        if (!state.entitlements.length) {
+          $("entitlements").innerHTML = `<div class="empty">No signed entitlements yet.</div>`;
+          return;
+        }
+        $("entitlements").innerHTML = state.entitlements.map((e) => {
+          const cls = e.revoked_at ? "revoked" : new Date(e.expires_at) < new Date() ? "revoked" : "active";
+          const label = e.revoked_at ? "revoked" : new Date(e.expires_at) < new Date() ? "expired" : "active";
+          return `
+            <article class="row">
+              <div class="row-top">
+                <strong class="name">${e.agent_name}</strong>
+                <span class="badge ${cls}">${label}</span>
+              </div>
+              <code>${e.signature_preview}</code>
+              <div class="facts">
+                <span>Tenant: ${e.tenant_id}</span>
+                <span>Expires: ${fmt(e.expires_at)}</span>
+                <span>Revoked: ${fmt(e.revoked_at)}</span>
+                <span>Key version: ${e.key_version}</span>
+              </div>
+              <button class="btn bad" data-action="expire" data-agent="${e.central_agent_id}">Expire / Revoke</button>
+            </article>
+          `;
+        }).join("");
+      }
+
+      async function refreshRequests() {
+        const body = await api("/admin/requests");
+        state.requests = body.requests || [];
+        renderRequests();
+      }
+
+      async function refreshAgents() {
+        const body = await api("/admin/agents");
+        state.agents = body.agents || [];
+        renderAgents();
+      }
+
+      async function refreshEntitlements() {
+        const body = await api("/admin/entitlements");
+        state.entitlements = body.entitlements || [];
+        renderEntitlements();
+      }
+
+      async function refreshAll() {
+        await refreshAgents();
+        await refreshRequests();
+        await refreshEntitlements();
+      }
+
+      async function run(title, fn) {
+        try {
+          const result = await fn();
+          log(title, result);
+          await refreshAll();
+        } catch (err) {
+          log(`${title} failed`, { error: err.message });
+        }
+      }
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.id === "agentsBtn") run("Refresh central agents", refreshAgents);
+        if (button.id === "refreshBtn") run("Refresh requests", refreshRequests);
+        if (button.id === "entitlementsBtn") run("Refresh entitlements", refreshEntitlements);
+        if (button.dataset.action === "approve") {
+          const seconds = encodeURIComponent($("expiryInput").value || "31536000");
+          run("Approved and signed entitlement", () => api(`/admin/requests/${button.dataset.request}/approve?expiresInSeconds=${seconds}`, { method: "POST" }));
+        }
+        if (button.dataset.action === "expire") {
+          run("Expired entitlement", () => api(`/admin/entitlements/${button.dataset.agent}/expire`, { method: "POST" }));
+        }
+      });
+
+      refreshAll().then(() => log("Central console ready", { url: location.href }));
+    </script>
+  </body>
+</html>
